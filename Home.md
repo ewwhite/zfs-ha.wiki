@@ -104,11 +104,11 @@ The purpose of the shared JBOD in this setup is to have a multipath configuratio
 
 The most basic recommended setup between two head nodes and a single JBOD enclosure is a single 2-port SAS HBA in each host and four SAS cables with the following arrangement.
 
-> node1 HBA port 1 -> JBOD controller1 port 2 
+> node1 HBA port 1 -> JBOD controller1 port 2  
 > node1 HBA port 2 -> JBOD controller2 port 2 
 > 
-> node2 HBA port 1 -> JBOD controller1 port 1 
-> node2 HBA port 2 -> JBOD controller2 port 1
+> node2 HBA port 1 -> JBOD controller1 port 1  
+> node2 HBA port 2 -> JBOD controller2 port 1  
 
 _Examples of how to scale with multiple enclosures and SAS cabling rings._
 ![Oracle SAS cabling diagram](http://i.imgur.com/5bpqh3Z.png)
