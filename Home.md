@@ -1,30 +1,271 @@
-Welcome to the zfs-ha wiki!
 
-Assume base system configured with EL7 via puppet, add ZFS filesystem.
 
-yum install pcs fence-agents-all
+ZFS High-Availability NAS
+=========================
 
-# disable firewall
-systemctl stop firewalld
-systemctl disable firewalld
+The [ZFS filesystem](https://en.wikipedia.org/wiki/ZFS) has been a game-changer in the way I approach local data storage, shared storage, replication and general data backup and protection. 
 
-yum install device-mapper-multipath.x86_64
-touch /etc/multipath.conf
+Advantages:
 
-systemctl start multipathd
-systemctl enable multipathd
+- More intelligent storage for application servers and a serious replacement for **[LVM](https://en.wikipedia.org/wiki/Logical_Volume_Manager_%28Linux%29)**.
+- Great shared storage options to back virtualization environments.
+- Useful for expandable backup targets.
+- Atomic snapshots. 
+- Flexible replication. 
+- Transparent filesystem compression.
 
-cd /usr/lib/ocf/resource.d/heartbeat/
-wget https://github.com/skiselkov/stmf-ha/raw/master/heartbeat/ZFS
+Downsides:
 
-# Cluster build 
-# Password
-# 
-passwd hacluster
-systemctl enable pcsd
-systemctl enable corosync
-systemctl enable pacemaker
-systemctl start pcsd
+- Good ZFS implementations require specialized knowledge.
+- It's easy to make bad or irreversible mistakes. (often due to poor design or inappropriate hardware choices).
+- There's lots of contradictory ZFS information online due to ZFS's appeal to *"home lab"* users.
+- Options for high availability are either costly, tightly associated with commercial storage solutions or do not work well. 
 
-pcs cluster auth node1 node2
-pcs cluster setup --start --name zfsX node1,node1-ext node2,node2-ext
+Objectives
+---------
+Build a highly-available dual-controller storage array using open-source technologies that is capable of presenting shared storage to any NFS client, and avoid the high costs and complexity associated with commercial ZFS high-availability options like [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/) and [RSF-1](http://www.high-availability.com/zfs-ha-plugin/).
+
+The key to this high-availability storage design is a shared SAS-attached storage enclosure,  or JBOD.
+Examples of this include:
+
+- HP StorageWorks [D2600](https://www.hpe.com/h20195/v2/GetPDF.aspx/c04111697.pdf)/[D2700](https://www.hpe.com/h20195/v2/GetPDF.aspx/c04111697.pdf)/[D3600](http://www8.hp.com/h20195/v2/GetPDF.aspx/c04227611.pdf)/[D3700](http://www8.hp.com/h20195/v2/GetPDF.aspx/c04227611.pdf) 2U enclosures.
+- HP StorageWorks [MDS600](http://www.bargainhardware.co.uk/content/HP%20Storage%20Works%20MSD600.pdf) and [D6000-series](http://www8.hp.com/h20195/v2/GetDocument.aspx?docname=c04111505&search=mds600) high-density enclosures
+- Sun Microsystems/Oracle [J4410](https://docs.oracle.com/cd/E26765_01/html/E26399/maintenance__hardware__overview__shelf__sas2.html#scrolltoc) JBOD.
+- Dell PowerVault [MD1200](http://www.dell.com/downloads/global/products/pvaul/en/storage-powervault-md1200-specsheet.pdf).
+- DataON [DNS-1660](http://www.dataonstorage.com/dns-jbod-enclosure/dns-1660-4u-60-bay-6g-35inch-sassata-jbod.html).
+
+These external SAS enclosures all feature:
+
+- Redundant power supplies and fans.
+- SAS expander logic on the backplane.
+- Redundant SAS controllers (*I/O modules*) with end-to-end multipathing to accommodate dual-ported SAS disks. ***Dual-ported SAS drives are critical to the success of this design!***
+- SCSI enclosure services (SES) sensors for communication of enclosure component status.
+
+[![HP StorageWorks D2700 25-bay enclosure](http://i.imgur.com/gNwRuCb.png)](http://i.imgur.com/gNwRuCb.png)
+
+To complement the shared JBOD enclosure, we need two servers (*head nodes or controllers*) to provide client connectivity and compute/RAM resources for the ZFS array.
+
+It make sense to scale the specifications of the head nodes to meet the anticipated workload of the installation. Variables may include:
+
+- **PCIe slot connectivity** - For NICs, SAS host bus adapters and future expansion.
+- **RAM** - ZFS leverages system RAM for read and write caching. Maximizing RAM amount (within reason) can help accelerate I/O workloads.
+- **Speed and number of CPUs** - This impacts data compression performance.
+- **Cost** - .
+
+My recommendation is to use an Intel [Nehalem](https://en.wikipedia.org/wiki/Nehalem_%28microarchitecture%29), [Westmere](https://en.wikipedia.org/wiki/Westmere_%28microarchitecture%29) or newer CPU with four or more cores. 
+
+Example budget parts manifest
+--------------
+
+Low-cost build manifest for a simple 12TB usable storage array:
+
+> - 2 x [HP ProLiant DL360 G7](http://www.ebay.com/itm/301887247818) rackmount servers ($500-800 total) 
+> - 2 x [HP H221](http://www8.hp.com/us/en/products/server-host-bus-adapters/product-detail.html?oid=6540559) SAS HBA ($240 total) 
+> - 4 x SAS SFF-8088 external SAS cables ($100 total) 
+> - 1 x [HP StorageWorks D2600](http://www.ebay.com/itm/AJ940A-HP-STORAGEWORKS-D2600-DISK-ENCLOSURE-Rail-kit-included-/162148323089) 12-bay SAS enclosure ($400-$600 total) 
+> - 10 x [HP 2TB](http://www.ebay.com/itm/HP-507616-B21-508010-001-2TB-SAS-7-2K-6GB-3-5-HDD-/170672527477?hash=item27bce01875:g:mh8AAOSwbYZXdEFM) dual-port SAS hard drives ($700 total) 
+> - 1 x SAS SSD for L2ARC ($200)
+> - 1 x Stec ZeusRAM SAS DRAM SSD for ZIL ($600)
+
+_HP StorageWorks D2600 fully disassembled._
+[![enter image description here](http://i.imgur.com/bTOqqxP.jpg)](http://i.imgur.com/bTOqqxP.jpg)
+
+_Front view of HP ProLiant DL360 G7 head nodes and D2600 JBOD._
+[![enter image description here](http://i.imgur.com/bo790aX.jpg)](http://i.imgur.com/bo790aX.jpg)
+
+_Rear view of servers and JBOD with 6G SAS cabling._
+[![enter image description here](http://i.imgur.com/goIxUMr.jpg)](http://i.imgur.com/goIxUMr.jpg)
+
+Example high-end parts manifest
+-------------------------------
+
+Build manifest for a 24TB usable storage array using newer component:
+
+> - 2 x HP ProLiant DL360 Gen8/Gen9 rackmount servers
+> - 2 x HP H241 SAS HBA
+> - 4 x SAS SFF-8644 external cables
+> - 1 x HP StorageWorks D3600 12-bay SAS enclosure
+> - 10 x HP 4TB dual-port SAS hard drives
+> - 1 x SSD for L2ARC
+> - 1 x SSD for ZIL
+
+_Front view of HP ProLiant DL360p Gen8 head nodes and D3600 JBOD._
+[![enter image description here](http://i.imgur.com/GHXJn5o.jpg)](http://i.imgur.com/GHXJn5o.jpg)
+
+_Rear view of servers and JBOD with 12G SAS cabling._
+[![enter image description here](http://i.imgur.com/CCH7FDn.jpg)](http://i.imgur.com/CCH7FDn.jpg)
+
+***
+
+Physical setup
+--------------
+
+The purpose of the shared JBOD in this setup is to have a multipath configuration that provides cabling, controller, host adapter and path redundancy. 
+
+The most basic recommended setup between two head nodes and a single JBOD enclosure is a single 2-port SAS HBA in each host and four SAS cables with the following arrangement.
+
+> node1 HBA port 1 -> JBOD controller1 port 2 
+> node1 HBA port 2 -> JBOD controller2 port 2 
+> node2 HBA port 1 -> JBOD controller1 port 1 
+> node2 HBA port 2 -> JBOD controller2 port 1
+
+_Examples of how to scale with multiple enclosures and SAS cabling rings._
+![Oracle SAS cabling diagram](http://i.imgur.com/5bpqh3Z.png)
+
+Cluster configuration
+---------
+
+Assumptions and requirements:
+
+- Root access.
+- Two server systems with RHEL or CentOS 7 installed on local disks.
+- The ZFS filesystem configured via the [ZFS on Linux repository](https://github.com/zfsonlinux/zfs/wiki/RHEL-&-CentOS).
+- Familiarity with basic ZFS operations: zpool/zfs filesystem creation and modification.
+- Understanding of network bonding under RHEL Linux.
+
+These steps describe the construction of a two host, single JBOD cluster that manages a single ZFS pool comprised of 10 data drives *(9 pool+hot spare)* and separate SLOG (ZIL) and L2ARC drives. 
+___
+For simplification, disable firewalld for the build process. This can definitely be modified later.
+
+    systemctl stop firewalld
+    systemctl disable firewalld
+
+Install the ZFS filesystem by downloading the ZFS and kernel-devel packages.
+  
+    yum localinstall http://archive.zfsonlinux.org/epel/zfs-release.el7.noarch.rpm
+    yum install kernel-devel zfs
+
+Install the RHEL cluster suite and multipath software.
+
+    yum install pcs fence-agents-all device-mapper-multipath
+
+The multipath daemon will not start without a configuration file present.
+
+    touch /etc/multipath.conf
+    systemctl start multipathd
+    systemctl enable multipathd
+
+Download the ZFS zpool Pacemaker OCF agent.
+This allows the ZFS pool to be exported and imported to each cluster node during failover.
+
+    cd /usr/lib/ocf/resource.d/heartbeat/
+    wget https://github.com/skiselkov/stmf-ha/raw/master/heartbeat/ZFS
+    chmod +x ZFS
+
+Networking depends on how clients will consume data from this NAS.
+
+For most of my builds, I use [LACP bonding](https://en.wikipedia.org/wiki/Link_aggregation#Link_Aggregation_Control_Protocol) from the storage array to the switches and maintain an IP on the data network for system management. The most basic requirement is to have an IP for each host, plus a virtual IP (VIP) that can float to the active node. NFS clients will use this virtual IP.
+
+I prefer to segregate traffic by VLAN, so I create a single master LACP bond interface with separate VLAN interfaces, e.g. `bond0.10`,`bond0.777`,`bond0.91`.  
+
+Example `/etc/sysconfig/network-scripts/` [script files here](http://pastebin.com/g3fiUm41).
+
+NetworkManager isn't necessary for this since the bond interfaces will likely require hand-editing.
+
+    systemctl stop NetworkManager
+    systemctl disable NetworkManager
+
+Populate `/etc/hosts` files with the cluster members' hostnames and add a second address ring for Corosync.
+
+    # Management addessses of both nodes
+    172.16.40.15	zfs1-node1.ewwhite.net zfs1-node1
+    172.16.40.16	zfs1-node2.ewwhite.net zfs1-node2
+    
+    # Cluster ring address for heartbeat
+    192.168.91.1	zfs1-node1-ext
+    192.168.91.2	zfs1-node2-ext
+
+Make sure each of the addresses can be reached from each host.
+
+Determine a drive layout. 
+Enumerating drives and identifying WWNs.
+
+    cd /sys/class/enclosure
+    
+    [root@zfs1-1 /sys/class/enclosure]# ls
+    0:0:11:0  0:0:23:0
+    
+    [root@zfs1-1 /sys/class/enclosure/0:0:11:0]# ll
+    total 0
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 0
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 1
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 10
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 11
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 2
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 3
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 4
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 5
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 6
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 7
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 8
+    drwxr-xr-x 3 root root    0 Jul  6 11:57 9
+    -r--r--r-- 1 root root 4096 Jul  6 11:57 components
+    lrwxrwxrwx 1 root root    0 Jul  6 11:57 device -> ../../../0:0:11:0
+    drwxr-xr-x 2 root root    0 Jul  6 11:57 power
+    lrwxrwxrwx 1 root root    0 Jul  6 11:57 subsystem -> ../../../../../../../../../../../../../class/enclosure
+    -rw-r--r-- 1 root root 4096 Jul  4 23:27 uevent
+    
+The 0 through 11 above represent the 12 drive slots in the HP StorageWorks D2600 I'm using in this build. 
+
+    [root@zfs1-1 /sys/class/enclosure/0:0:11:0/0]# ll
+    total 0
+    -rw-r--r-- 1 root root 4096 Jul  6 11:59 active
+    lrwxrwxrwx 1 root root    0 Jul  6 11:59 device -> ../../../../../../../port-0:0:0/end_device-0:0:0/target0:0:0/0:0:0:0
+    -rw-r--r-- 1 root root 4096 Jul  6 11:59 fault
+    -rw-r--r-- 1 root root 4096 Jul  6 11:59 locate
+    drwxr-xr-x 2 root root    0 Jul  6 11:59 power
+    -rw-r--r-- 1 root root 4096 Jul  6 11:59 status
+    -r--r--r-- 1 root root 4096 Jul  6 11:59 type
+    -rw-r--r-- 1 root root 4096 Jul  6 11:59 uevent
+
+Please note the `device` directory and `locate` options.  Running `echo 1 > locate` will illuminate the drive beacon on the device present in that slot.
+
+    [root@zfs1-1 /sys/class/enclosure/0:0:11:0/0]# cd device
+
+    [root@zfs1-1 /sys/class/enclosure/0:0:11:0/0/device]# cat sas_address
+    0x5000c500236004a2
+   
+    # create zpool
+    zpool create vol1 -o autoexpand=on -o autoreplace=on -o cachefile=none 
+   
+The EL6/EL7 Corosync and Pacemaker packages have a service account named "hacluster".  Assign a password to that 
+
+    # Cluster build 
+    passwd hacluster
+
+	# Enable and start the Pacemaker and Corosync services
+    systemctl enable pcsd
+    systemctl enable corosync
+    systemctl enable pacemaker
+    systemctl start pcsd
+    
+    # Authorize the cluster nodes
+    pcs cluster auth node1 node2
+    pcs cluster setup --start --name zfsX node1,node1-ext node2,node2-ext
+
+	# Create a STONITH device using SCSI reservations of the ZFS pool disks.
+    pcs stonith create fence-vol1 fence_scsi pcmk_monitor_action="metadata" devices="/dev/mapper/35000c500236061b3,/dev/mapper/35000c500236032f7,/dev/mapper/35000c5007772e5ff,/dev/mapper/35000c50023614aef,/dev/mapper/35000a7203008de44,/dev/mapper/35000c500236004a3,/dev/mapper/35000c5002362ffab,/dev/mapper/35000c500236031ab,/dev/mapper/35000c50023605c1b,/dev/mapper/35000c500544508b7,/dev/mapper/35000c5002362f347" meta provides=unfencing 
+
+	# Create a ZFS pool resource
+    pcs resource create vol1 ZFS params pool="vol1" importargs="-d /dev/mapper/" op start timeout="90" op stop timeout="90" --group=group-vol1
+
+	# Create a virtual IP that floats between nodes. 
+	# This is associated with the ZFS pool. 
+    pcs resource create vol1-ip IPaddr2 ip=192.168.77.18 cidr_netmask=24 --group group-vol1
+
+	# Set a default "stickiness" value to prevent flapping between nodes.
+    pcs resource defaults resource-stickiness=100
+
+Operations
+----------
+
+pcs status
+pcs cluster standby
+pcs cluster unstandby
+pcs resource cleanup
+pcs stonith cleanup
+
+Web GUI
+https://nodename:2224
+
+![enter image description here](http://i.imgur.com/iCJ6gls.png)
