@@ -180,7 +180,7 @@ Populate `/etc/hosts` files with the cluster members' hostnames and add a second
     192.168.91.1	zfs-node1-ext
     192.168.91.2	zfs-node2-ext
 
-Make sure each of the addresses can be reached from each host.
+Ensure each of the addresses can be reached from either host.
 
 ___
 
@@ -225,7 +225,8 @@ The 0 through 11 above represent the 12 drive slots in the HP StorageWorks D2600
     -r--r--r-- 1 root root 4096 Jul  6 11:59 type
     -rw-r--r-- 1 root root 4096 Jul  6 11:59 uevent
 
-Please note the `device` directory and `locate` options.  Running `echo 1 > locate` will illuminate the drive beacon on the device present in that slot.
+Please note the `device` directory and `locate` options. 
+Running `echo 1 > locate` will illuminate the drive beacon on the device present in that slot.
 
     [root@zfs1-1 /sys/class/enclosure/0:0:11:0/0]# cd device
 
@@ -258,26 +259,35 @@ Create a STONITH device using SCSI reservations of the ZFS pool disks.
 
     pcs stonith create fence-vol1 fence_scsi pcmk_monitor_action="metadata" devices="/dev/mapper/35000c500236061b3,/dev/mapper/35000c500236032f7,/dev/mapper/35000c5007772e5ff,/dev/mapper/35000c50023614aef,/dev/mapper/35000a7203008de44,/dev/mapper/35000c500236004a3,/dev/mapper/35000c5002362ffab,/dev/mapper/35000c500236031ab,/dev/mapper/35000c50023605c1b,/dev/mapper/35000c500544508b7,/dev/mapper/35000c5002362f347" meta provides=unfencing 
 
-	# Create a ZFS pool resource
+Create a ZFS pool resource to correspond to the zpool configuration. The pool name here is "vol1".
+
     pcs resource create vol1 ZFS params pool="vol1" importargs="-d /dev/mapper/" op start timeout="90" op stop timeout="90" --group=group-vol1
 
-	# Create a virtual IP that floats between nodes. 
-	# This is associated with the ZFS pool. 
+Define a virtual IP that floats between nodes. This is associated with the ZFS pool. 
+A benefit is that this gives you the option to run dual-active clustering with mutual failover by pinning a ZFS pool to a head node.
+
     pcs resource create vol1-ip IPaddr2 ip=192.168.77.18 cidr_netmask=24 --group group-vol1
 
-	# Set a default "stickiness" value to prevent flapping between nodes.
+Set a default "stickiness" value to prevent flapping between nodes after a failover event.
+
     pcs resource defaults resource-stickiness=100
 
 Operations
 ----------
 
-pcs status
-pcs cluster standby
-pcs cluster unstandby
-pcs resource cleanup
-pcs stonith cleanup
+    # Get cluster status
+    pcs status
+
+	# Place cluster node in standby (manual failover)
+    pcs cluster standby [node name]
+
+	# Remove cluster node from standby state
+    pcs cluster unstandby [node name]
+
+	# Clean up cluster resources
+    pcs resource cleanup
 
 Web GUI
 https://nodename:2224
 
-![enter image description here](http://i.imgur.com/iCJ6gls.png)
+[![enter image description here](http://i.imgur.com/iCJ6gls.png)](http://i.imgur.com/iCJ6gls.png)
