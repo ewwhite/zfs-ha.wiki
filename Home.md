@@ -23,7 +23,7 @@ Downsides:
 
 Objectives
 ---------
-Build a highly-available dual-controller storage array using open-source technologies that is capable of presenting shared storage to any NFS client, and avoid the high costs and complexity associated with commercial ZFS high-availability options like [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/) and [RSF-1](http://www.high-availability.com/zfs-ha-plugin/).
+Build a highly-available dual-controller storage array using open-source technologies that is capable of presenting shared storage to any NFS client, and avoid the high costs and complexity associated with commercial ZFS high-availability options like [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
 
 The key to this high-availability storage design is a shared SAS-attached storage enclosure,  or JBOD.
 Examples of this include:
@@ -106,6 +106,7 @@ The most basic recommended setup between two head nodes and a single JBOD enclos
 
 > node1 HBA port 1 -> JBOD controller1 port 2 
 > node1 HBA port 2 -> JBOD controller2 port 2 
+> 
 > node2 HBA port 1 -> JBOD controller1 port 1 
 > node2 HBA port 2 -> JBOD controller2 port 1
 
@@ -115,7 +116,7 @@ _Examples of how to scale with multiple enclosures and SAS cabling rings._
 Cluster configuration
 ---------
 
-Assumptions and requirements:
+**Assumptions and requirements:**
 
 - Root access.
 - Two server systems with RHEL or CentOS 7 installed on local disks.
@@ -125,6 +126,10 @@ Assumptions and requirements:
 
 These steps describe the construction of a two host, single JBOD cluster that manages a single ZFS pool comprised of 10 data drives *(9 pool+hot spare)* and separate SLOG (ZIL) and L2ARC drives. 
 ___
+
+**Corosync/Pacemaker setup:**
+_Additional information about the [RHEL High Availability Add-On](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/7/html/High_Availability_Add-On_Reference/ch-overview-HAAR.html)._
+
 For simplification, disable firewalld for the build process. This can definitely be modified later.
 
     systemctl stop firewalld
@@ -145,7 +150,7 @@ The multipath daemon will not start without a configuration file present.
     systemctl start multipathd
     systemctl enable multipathd
 
-Download the ZFS zpool Pacemaker OCF agent.
+Download the [ZFS zpool Pacemaker OCF agent](https://github.com/skiselkov/stmf-ha).
 This allows the ZFS pool to be exported and imported to each cluster node during failover.
 
     cd /usr/lib/ocf/resource.d/heartbeat/
@@ -158,26 +163,28 @@ For most of my builds, I use [LACP bonding](https://en.wikipedia.org/wiki/Link_a
 
 I prefer to segregate traffic by VLAN, so I create a single master LACP bond interface with separate VLAN interfaces, e.g. `bond0.10`,`bond0.777`,`bond0.91`.  
 
-Example `/etc/sysconfig/network-scripts/` [script files here](http://pastebin.com/g3fiUm41).
+Example `/etc/sysconfig/network-scripts/` [interface script files here](http://pastebin.com/g3fiUm41).
 
 NetworkManager isn't necessary for this since the bond interfaces will likely require hand-editing.
 
     systemctl stop NetworkManager
     systemctl disable NetworkManager
 
-Populate `/etc/hosts` files with the cluster members' hostnames and add a second address ring for Corosync.
+Populate `/etc/hosts` files with the cluster members' hostnames and add a second heartbeat address ring for Corosync.
 
-    # Management addessses of both nodes
-    172.16.40.15	zfs1-node1.ewwhite.net zfs1-node1
-    172.16.40.16	zfs1-node2.ewwhite.net zfs1-node2
+    # Management addresses of both nodes
+    172.16.40.15	zfs-node1.ewwhite.net zfs-node1
+    172.16.40.16	zfs-node2.ewwhite.net zfs-node2
     
     # Cluster ring address for heartbeat
-    192.168.91.1	zfs1-node1-ext
-    192.168.91.2	zfs1-node2-ext
+    192.168.91.1	zfs-node1-ext
+    192.168.91.2	zfs-node2-ext
 
 Make sure each of the addresses can be reached from each host.
 
-Determine a drive layout. 
+___
+
+**Determine a drive layout:** 
 Enumerating drives and identifying WWNs.
 
     cd /sys/class/enclosure
@@ -227,23 +234,28 @@ Please note the `device` directory and `locate` options.  Running `echo 1 > loca
    
     # create zpool
     zpool create vol1 -o autoexpand=on -o autoreplace=on -o cachefile=none 
-   
-The EL6/EL7 Corosync and Pacemaker packages have a service account named "hacluster".  Assign a password to that 
 
-    # Cluster build 
+**Cluster initialization:**
+
+The EL6/EL7 Corosync and Pacemaker packages install a service account named "hacluster".  Assign a password to the user. This will be used later for the cluster authorization and the management GUI.
+
     passwd hacluster
 
-	# Enable and start the Pacemaker and Corosync services
+Enable and start the Pacemaker and Corosync system services.
+
     systemctl enable pcsd
     systemctl enable corosync
     systemctl enable pacemaker
     systemctl start pcsd
     
-    # Authorize the cluster nodes
-    pcs cluster auth node1 node2
-    pcs cluster setup --start --name zfsX node1,node1-ext node2,node2-ext
+Authorize the cluster nodes. 
+Here, I use the name "zfs-cluster", but choose something appropriate.
 
-	# Create a STONITH device using SCSI reservations of the ZFS pool disks.
+    pcs cluster auth node1 node2
+    pcs cluster setup --start --name zfs-cluster zfs-node1,zfs-node1-ext zfs-node2,zfs-node2-ext
+
+Create a STONITH device using SCSI reservations of the ZFS pool disks.
+
     pcs stonith create fence-vol1 fence_scsi pcmk_monitor_action="metadata" devices="/dev/mapper/35000c500236061b3,/dev/mapper/35000c500236032f7,/dev/mapper/35000c5007772e5ff,/dev/mapper/35000c50023614aef,/dev/mapper/35000a7203008de44,/dev/mapper/35000c500236004a3,/dev/mapper/35000c5002362ffab,/dev/mapper/35000c500236031ab,/dev/mapper/35000c50023605c1b,/dev/mapper/35000c500544508b7,/dev/mapper/35000c5002362f347" meta provides=unfencing 
 
 	# Create a ZFS pool resource
