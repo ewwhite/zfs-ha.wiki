@@ -59,7 +59,7 @@ Example budget parts manifest
 
 Low-cost build manifest for a simple 12TB usable storage array:
 
-> - 2 x [HP ProLiant DL360 G7](http://www.ebay.com/itm/301887247818) rackmount servers ($500-800 total) 
+> - 2 x [HP ProLiant DL360 G7](http://www.ebay.com/itm/301887247818) rackmount servers ($500-$800 total) 
 > - 2 x [HP H221](http://www8.hp.com/us/en/products/server-host-bus-adapters/product-detail.html?oid=6540559) SAS HBA ($240 total) 
 > - 4 x SAS SFF-8088 external SAS cables ($100 total) 
 > - 1 x [HP StorageWorks D2600](http://www.ebay.com/itm/AJ940A-HP-STORAGEWORKS-D2600-DISK-ENCLOSURE-Rail-kit-included-/162148323089) 12-bay SAS enclosure ($400-$600 total) 
@@ -127,7 +127,7 @@ Cluster configuration
 These steps describe the construction of a two host, single JBOD cluster that manages a single ZFS pool comprised of 10 data drives *(9 pool+hot spare)* and separate SLOG (ZIL) and L2ARC drives. 
 ___
 
-**Corosync/Pacemaker setup:**
+**Corosync/Pacemaker setup:**  
 _Additional information about the [RHEL High Availability Add-On](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/7/html/High_Availability_Add-On_Reference/ch-overview-HAAR.html)._
 
 For simplification, disable firewalld for the build process. This can definitely be modified later.
