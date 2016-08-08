@@ -5,7 +5,9 @@ ZFS High-Availability NAS
 
 The [ZFS filesystem](https://en.wikipedia.org/wiki/ZFS) has been a game-changer in the way I approach local data storage, shared storage, replication and general data backup and protection. 
 
-Advantages:
+I've been a long-time proponent of ZFS storage in a variety of scenarios, going back to my first experiments with OpenSolaris in 2008, buying my own [ZFS Thumper/Thor in 2009](https://www.flickr.com/photos/ewwhite/albums/72157615393965826), adopting [ZFS on Linux](http://zfsonlinux.org) for production use in 2012, and through my continued contributions to [StackExchange|ServerFault](http://serverfault.com/users/13325/ewwhite?tab=profile).
+
+ZFS Advantages:
 
 - More intelligent storage for application servers and a serious replacement for **[LVM](https://en.wikipedia.org/wiki/Logical_Volume_Manager_%28Linux%29)**.
 - Great shared storage options to back virtualization environments.
@@ -14,14 +16,14 @@ Advantages:
 - Flexible replication. 
 - Transparent filesystem compression.
 
-Downsides:
+ZFS Downsides:
 
-- Good ZFS implementations require specialized knowledge.
+- *Good* ZFS implementations sometimes require specialized knowledge.
 - It's easy to make bad or irreversible mistakes. (often due to poor design or inappropriate hardware choices).
 - There's lots of contradictory ZFS information online due to ZFS's appeal to *"home lab"* users.
-- Options for high availability are either costly, tightly associated with commercial storage solutions or do not work well. 
+- **Options for high availability are either costly, tightly associated with commercial storage solutions or do not work well.**
 
-Traditionally, achieving high availability on a ZFS storage array requires high cost and complexity associated with commercial products. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
+Expanding on the final point, the traditional method of achieving high availability on a ZFS storage array means the high cost and complexity associated with commercial products. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
 
 Each of these products are proven to work and have existing user bases, but come with the negatives of high cost or [unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use case. The high-availability licensing add-ons to both solutions are expensive and the onus of the hardware build, validation, deployment and ongoing support fall on the end-user.
 
@@ -379,6 +381,16 @@ Set a default "stickiness" value to prevent flapping between nodes after a failo
 
     pcs resource defaults resource-stickiness=100
 
+
+Tuning
+------
+
+(in progress)
+
+- `tuned` profiles.
+- `/etc/modprobe.d/zfs.conf` options.
+- [Multiple queue I/O scheduling](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/7/html/7.2_Release_Notes/storage.html) under EL7.2+.
+
 Operations
 ----------
 
@@ -394,7 +406,7 @@ Operations
 	# Clean up cluster resources
     pcs resource cleanup
 
-Web GUI
+**Web GUI**
 https://nodename:2224
 
 [![enter image description here](http://i.imgur.com/iCJ6gls.png)](http://i.imgur.com/iCJ6gls.png)
