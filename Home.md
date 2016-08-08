@@ -23,9 +23,9 @@ Downsides:
 
 Traditionally, achieving high availability on a ZFS storage array requires high cost and complexity associated with commercial products. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
 
-Each of these products are proven to work and have existing user bases, but come with the negatives of high cost or [unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use case. The high-availability licensing add-ons to both solutions are expensive and 
+Each of these products are proven to work and have existing user bases, but come with the negatives of high cost or [unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use case. The high-availability licensing add-ons to both solutions are expensive and the onus of the hardware build, validation, deployment and ongoing support fall on the end-user.
 
-As a consultant, I work with many small businesses who have simple VMware estates (2-6 hosts), but need robust storage to back the solution. 
+As a consultant, I work with many small businesses who have simple VMware estates (2-6 hosts), but need robust storage to back the solution. They typically have less than 6 Terabytes of data and the cost of lower tier SAN storage is way out of line with their technology budgets.
 
 Objectives
 ---------
