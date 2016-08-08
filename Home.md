@@ -23,9 +23,9 @@ ZFS Downsides:
 - There's lots of contradictory ZFS information online due to ZFS's appeal to *"home lab"* users.
 - **Options for high availability are either costly, tightly associated with commercial storage solutions or do not work well.**
 
-Expanding on the final point, the traditional method of achieving high availability on a ZFS storage array means the high cost and complexity associated with commercial products. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
+Expanding on the final point, the traditional method of achieving high availability on a ZFS storage array means absorbing the high cost and complexity associated with commercial products. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
 
-Each of these products are proven to work and have existing user bases, but come with the negatives of high cost or [unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use case. The high-availability licensing add-ons to both solutions are expensive and the onus of the hardware build, validation, deployment and ongoing support fall on the end-user.
+Each of these products are proven to work and have existing user bases, but have [particularly unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use cases. The high-availability licensing add-ons to both solutions are expensive, but still place the onus of the hardware build, validation, deployment and ongoing support on the end-user.
 
 As a consultant, I work with many small businesses who have simple VMware estates (2-6 hosts), but need robust storage to back the solution. They typically have less than 6 Terabytes of data and the cost of lower tier SAN storage is way out of line with their technology budgets.
 
@@ -364,7 +364,7 @@ Here, I use the name "zfs-cluster", but choose something appropriate.
     pcs cluster auth node1 node2
     pcs cluster setup --start --name zfs-cluster zfs-node1,zfs-node1-ext zfs-node2,zfs-node2-ext
 
-Create a STONITH device using SCSI reservations of the ZFS pool disks.
+Create a STONITH device using SCSI reservations of the ZFS pool disks. List all of the devices that should be associated with this specific pool. 
 
     pcs stonith create fence-vol1 fence_scsi pcmk_monitor_action="metadata" devices="/dev/mapper/35000c500236061b3,/dev/mapper/35000c500236032f7,/dev/mapper/35000c5007772e5ff,/dev/mapper/35000c50023614aef,/dev/mapper/35000a7203008de44,/dev/mapper/35000c500236004a3,/dev/mapper/35000c5002362ffab,/dev/mapper/35000c500236031ab,/dev/mapper/35000c50023605c1b,/dev/mapper/35000c500544508b7,/dev/mapper/35000c5002362f347" meta provides=unfencing 
 
@@ -380,6 +380,23 @@ A benefit is that this gives you the option to run dual-active clustering with m
 Set a default "stickiness" value to prevent flapping between nodes after a failover event.
 
     pcs resource defaults resource-stickiness=100
+
+The result from the `pcs status` command should look like:
+
+    [root@zfs1-1 ~]# pcs status 
+    Last change: Tue Jul 19 19:29:16 2016 by root via crm_attribute on zfs1-1 Stack: corosync Current DC: zfs1-2 (version 1.1.13-10.el7_2.2-44eb2dd) - partition with quorum 2 nodes and 3 resources configured
+    
+    Online: [ zfs1-1 zfs1-2 ]
+    
+    Full list of resources:
+    
+     fence-vol1	(stonith:fence_scsi):	Started zfs1-1  Resource Group: group-vol1
+         vol1	(ocf::heartbeat:ZFS):	Started zfs1-1
+         vol1-ip	(ocf::heartbeat:IPaddr2):	Started zfs1-1
+    
+    PCSD Status:   zfs1-1: Online   zfs1-2: Online
+    
+    Daemon Status:   corosync: active/enabled   pacemaker: active/enabled  pcsd: active/enabled
 
 
 Tuning
