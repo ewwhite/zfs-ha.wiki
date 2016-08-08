@@ -27,6 +27,8 @@ Each of these products are proven to work and have existing user bases, but come
 
 As a consultant, I work with many small businesses who have simple VMware estates (2-6 hosts), but need robust storage to back the solution. They typically have less than 6 Terabytes of data and the cost of lower tier SAN storage is way out of line with their technology budgets.
 
+A fully-licensed build of a 16TB RAW commercial ZFS array built atop commodity hardware approaches $25-30k. That's very close to the price of an integrated storage array like [Nimble](https://www.nimblestorage.com) or [Tegile](http://www.tegile.com).
+
 Objectives
 ---------
 Build a highly-available dual-controller storage array using open-source technologies.  
@@ -195,7 +197,12 @@ Ensure each of the addresses can be reached from either host.
 ___
 
 **Determine a drive layout:** 
-Enumerating drives and identifying WWNs.
+
+Due to the use of `dm-multipath`, we want to build the ZFS pool using the device mapper disk identifiers rather than the normal /dev entries. 
+
+There are a few ways to determine the drive layout and identify disks. This will depend on the HBAs and JBOD enclosure in use. It makes sense to record the SAS [WWN](https://en.wikipedia.org/wiki/World_Wide_Name) of each of the disks you'll be using.
+
+In some cases, it is possible to enumerate drives and identifying WWNs programmatically or by examining sysfs entries. For example, with the HP H221 SAS HBA:
 
     cd /sys/class/enclosure
     
@@ -235,16 +242,106 @@ The 0 through 11 above represent the 12 drive slots in the HP StorageWorks D2600
     -r--r--r-- 1 root root 4096 Jul  6 11:59 type
     -rw-r--r-- 1 root root 4096 Jul  6 11:59 uevent
 
-Please note the `device` directory and `locate` options. 
+Note the `device` directory and `locate` options. 
 Running `echo 1 > locate` will illuminate the drive beacon on the device present in that slot.
 
     [root@zfs1-1 /sys/class/enclosure/0:0:11:0/0]# cd device
 
     [root@zfs1-1 /sys/class/enclosure/0:0:11:0/0/device]# cat sas_address
     0x5000c500236004a2
-   
-    # create zpool
-    zpool create vol1 -o autoexpand=on -o autoreplace=on -o cachefile=none 
+
+The output of `multipath -ll` should show the paths, selection policy, SCSI device name and /dev/mapper device name (_e.g. 35000c500236061b3_) for each of the drives in the enclosure.
+
+    [root@zfs1-1 ~]# multipath -ll
+    35000c500236061b3 dm-11 HP      ,EF0450FARMV
+    size=419G features='0' hwhandler='0' wp=rw
+    |-+- policy='round-robin 0' prio=1 status=active
+    | `- 0:0:3:0  sde 8:64   active ready running
+    `-+- policy='round-robin 0' prio=1 status=enabled
+      `- 0:0:16:0 sdq 65:0   active ready running
+    35000c5007772e5ff dm-3 HP      ,EF0450FARMV
+    size=419G features='0' hwhandler='0' wp=rw
+    |-+- policy='round-robin 0' prio=1 status=active
+    | `- 0:0:2:0  sdd 8:48   active ready running
+    `-+- policy='round-robin 0' prio=1 status=enabled
+      `- 0:0:15:0 sdp 8:240  active ready running
+    35000c500236032f7 dm-0 HP      ,EF0450FARMV
+    size=419G features='0' hwhandler='0' wp=rw
+    |-+- policy='round-robin 0' prio=1 status=active
+    | `- 0:0:19:0 sdt 65:48  active ready running
+    `-+- policy='round-robin 0' prio=1 status=enabled
+      `- 0:0:6:0  sdh 8:112  active ready running
+
+The `lsscsi` command can also help display topology.
+
+    [root@zfs1-2 ~]# lsscsi
+    [0:0:0:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdb
+    [0:0:1:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdc
+    [0:0:2:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdd
+    [0:0:3:0]    disk    HP       EF0450FARMV      HPD6  /dev/sde
+    [0:0:4:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdf
+    [0:0:5:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdg
+    [0:0:6:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdh
+    [0:0:7:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdi
+    [0:0:8:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdj
+    [0:0:9:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdk
+    [0:0:10:0]   disk    HITACHI  HUSSL4010BSS600  A110  /dev/sdl
+    [0:0:11:0]   disk    STEC     ZeusRAM          C023  /dev/sdm
+    [0:0:12:0]   enclosu HP       D2600 SAS AJ940A 0150  -
+    [0:0:13:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdn
+    [0:0:14:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdo
+    [0:0:15:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdp
+    [0:0:16:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdq
+    [0:0:17:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdr
+    [0:0:18:0]   disk    HP       EF0450FARMV      HPD6  /dev/sds
+    [0:0:19:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdt
+    [0:0:20:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdu
+    [0:0:21:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdv
+    [0:0:22:0]   disk    HP       EF0450FARMV      HPD6  /dev/sdw
+    [0:0:23:0]   disk    HITACHI  HUSSL4010BSS600  A110  /dev/sdx
+    [0:0:24:0]   disk    STEC     ZeusRAM          C023  /dev/sdy
+    [0:0:25:0]   enclosu HP       D2600 SAS AJ940A 0150  -
+    [1:0:0:0]    disk    HP       LOGICAL VOLUME   6.64  /dev/sda
+    [1:3:0:0]    storage HP       P410i            6.64  -
+
+Once there's some idea of the SAS address layout of the drives, we can create a zpool. 
+
+    # Create a zpool using the /dev/mapper devices.
+    # The most critical cluster pool creation option is cachefile=none
+    zpool create vol1 -o autoexpand=on -o autoreplace=on -o cachefile=none \ 
+    raidz1 35000c500236004a3 35000c50023614aef 35000c5007772e5ff \ 
+    raidz1 35000c500236061b3 35000c5002362f347 35000c500544508b7 \ 
+    raidz1 35000c500236032f7 35000c50023605c1b 35000c5002362ffab \
+    spare 35000c500236031ab
+
+The result:
+
+    [root@zfs1-1 ~]# zpool status -v
+      pool: vol1
+     state: ONLINE
+      scan: scrub repaired 0 in 1h14m with 0 errors on Sun Aug  7 05:00:49 2016
+    config:
+    
+    	NAME                   STATE     READ WRITE CKSUM
+    	vol1                   ONLINE       0     0     0
+    	  raidz1-0             ONLINE       0     0     0
+    	    35000c500236004a3  ONLINE       0     0     0
+    	    35000c50023614aef  ONLINE       0     0     0
+    	    35000c5007772e5ff  ONLINE       0     0     0
+    	  raidz1-1             ONLINE       0     0     0
+    	    35000c500236061b3  ONLINE       0     0     0
+    	    35000c5002362f347  ONLINE       0     0     0
+    	    35000c500544508b7  ONLINE       0     0     0
+    	  raidz1-2             ONLINE       0     0     0
+    	    35000c500236032f7  ONLINE       0     0     0
+    	    35000c50023605c1b  ONLINE       0     0     0
+    	    35000c5002362ffab  ONLINE       0     0     0
+    	logs
+    	  35000a7203008de44    ONLINE       0     0     0
+    	cache
+    	  35000cca0130c0a00    ONLINE       0     0     0
+    	spares
+    	  35000c500236031ab    AVAIL
 
 **Cluster initialization:**
 
