@@ -398,6 +398,9 @@ The result from the `pcs status` command should look like:
     
     Daemon Status:   corosync: active/enabled   pacemaker: active/enabled  pcsd: active/enabled
 
+**NFS export**
+
+
 
 Tuning
 ------
@@ -410,6 +413,10 @@ Tuning
 
 Operations
 ----------
+
+(in progress)
+
+**CLI operations**
 
     # Get cluster status
     pcs status
