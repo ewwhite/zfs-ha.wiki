@@ -274,7 +274,8 @@ The output of `multipath -ll` should show the paths, selection policy, SCSI devi
     `-+- policy='round-robin 0' prio=1 status=enabled
       `- 0:0:6:0  sdh 8:112  active ready running
 
-The `lsscsi` command can also help display topology.
+The `lsscsi` command can also help display topology. 
+_Note how the drives appear twice in the SAS layout._
 
     [root@zfs1-2 ~]# lsscsi
     [0:0:0:0]    disk    HP       EF0450FARMV      HPD6  /dev/sdb
@@ -400,8 +401,28 @@ The result from the `pcs status` command should look like:
 
 **NFS export**
 
+The elegance of this design comes from eschewing the traditional NFS cluster resources and instead relying on the ZFS `sharenfs` property for exports. 
 
+The old way of doing this would mean having separate resources for:
 
+- The ZFS zpool
+- The zpool virtual IP
+- The NFS server daemon
+- An exportfs resource for _each_ NFS server export
+- An NFS notify resource to inform clients during failover
+- And Pacemaker cluster constraints to maintain the ordering of the above resources.
+
+In this design, we just use a fencing/STONITH resource, a resource for the zpool and the virtual IP.
+
+For NFS exports, just define the `sharenfs` property on the filesystem(s) you wish to export.
+
+	zfs set sharenfs=rw=@192.168.77.0/24,sync,no_root_squash,no_wdelay vol1/management
+
+This condenses the NFS daemon, exports and NFS notify steps into the zpool export/import process and speeds up failover times.
+
+_VMware NFS path state during controlled failover_
+![enter image description here](http://i.imgur.com/cOmt25K.png)    
+  
 Tuning
 ------
 
