@@ -420,8 +420,8 @@ For NFS exports, just define the `sharenfs` property on the filesystem(s) you wi
 
 This condenses the NFS daemon, exports and NFS notify steps into the zpool export/import process and speeds up failover times.
 
-<iframe src="https://player.vimeo.com/video/178221882" width="640" height="538" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>
-<p><a href="https://vimeo.com/178221882">ZFS cluster HA failover</a> from <a href="https://vimeo.com/user10387259">Edmund White</a> on <a href="https://vimeo.com">Vimeo</a>.</p>
+*[ZFS HA Cluster failover under VMware.](https://vimeo.com/178221882)* 
+[![ZFS HA Cluster failover under VMware](http://i.imgur.com/QIzxacI.png)](https://vimeo.com/178221882 "ZFS HA Cluster failover under VMware - Click to Watch!")
 
 _VMware NFS path state during controlled failover_
 ![enter image description here](http://i.imgur.com/cOmt25K.png)    
