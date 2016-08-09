@@ -71,15 +71,15 @@ My recommendation is to use an Intel [Nehalem](https://en.wikipedia.org/wiki/Neh
 Example budget parts manifest
 --------------
 
-Low-cost build manifest for a simple 12TB usable storage array:
+Low-cost build manifest for a simple 12TB usable storage array *(under $3.5k)*:
 
-> - 2 x [HP ProLiant DL360 G7](http://www.ebay.com/itm/301887247818) rackmount servers ($500-$800 total) 
+> - 2 x [HP ProLiant DL360 G7](http://www.ebay.com/itm/301887247818) rackmount servers (~$750 total) 
 > - 2 x [HP H221](http://www8.hp.com/us/en/products/server-host-bus-adapters/product-detail.html?oid=6540559) SAS HBA ($240 total) 
 > - 4 x SAS SFF-8088 external SAS cables ($100 total) 
-> - 1 x [HP StorageWorks D2600](http://www.ebay.com/itm/AJ940A-HP-STORAGEWORKS-D2600-DISK-ENCLOSURE-Rail-kit-included-/162148323089) 12-bay SAS enclosure ($400-$600 total) 
+> - 1 x [HP StorageWorks D2600](http://www.ebay.com/itm/AJ940A-HP-STORAGEWORKS-D2600-DISK-ENCLOSURE-Rail-kit-included-/162148323089) 12-bay SAS enclosure (~$600 total) 
 > - 10 x [HP 2TB](http://www.ebay.com/itm/HP-507616-B21-508010-001-2TB-SAS-7-2K-6GB-3-5-HDD-/170672527477?hash=item27bce01875:g:mh8AAOSwbYZXdEFM) dual-port SAS hard drives ($700 total) 
-> - 1 x SAS SSD for L2ARC ($200)
-> - 1 x Stec ZeusRAM SAS DRAM SSD for ZIL ($600)
+> - 1 x [SAS SSD](http://www.ebay.com/itm/152044917171) for L2ARC ($200) - _2.5" disks will need a [3.5" adapter](https://www.amazon.com/gp/product/B00DCBFF8Q/ref=oh_aui_detailpage_o02_s00?ie=UTF8&psc=1)_
+> - 1 x [Stec ZeusRAM](http://www.ebay.com/sch/i.html?_odkw=zeusram&_osacat=0&_from=R40&_trksid=p2045573.m570.l1313.TR0.TRC0.H0.TRS0&_nkw=zeusram&_sacat=0) SAS DRAM SSD for ZIL ($600)
 
 _HP StorageWorks D2600 fully disassembled._
 [![enter image description here](http://i.imgur.com/bTOqqxP.jpg)](http://i.imgur.com/bTOqqxP.jpg)
@@ -93,15 +93,15 @@ _Rear view of servers and JBOD with 6G SAS cabling._
 Example high-end parts manifest
 -------------------------------
 
-Build manifest for a 24TB usable storage array using newer component:
+Build manifest for a 24TB usable storage array using new components *(under $15k)*:
 
-> - 2 x HP ProLiant DL360 Gen8/Gen9 rackmount servers
-> - 2 x HP H241 SAS HBA
-> - 4 x SAS SFF-8644 external cables
-> - 1 x HP StorageWorks D3600 12-bay SAS enclosure
-> - 10 x HP 4TB dual-port SAS hard drives
-> - 1 x SSD for L2ARC
-> - 1 x SSD for ZIL
+> - 2 x HP ProLiant DL360 Gen8/Gen9 rackmount servers ($6000 total)
+> - 2 x HP H241 SAS HBA ($400 total)
+> - 4 x SAS SFF-8644 external cables ($280 total)
+> - 1 x HP StorageWorks D3600 12-bay SAS enclosure ($3000 total)
+> - 10 x HP 4TB dual-port SAS hard drives ($4000 total)
+> - 1 x SSD for L2ARC ($400 total)
+> - 1 x SSD for ZIL ($800)
 
 _Front view of HP ProLiant DL360p Gen8 head nodes and D3600 JBOD._
 [![enter image description here](http://i.imgur.com/GHXJn5o.jpg)](http://i.imgur.com/GHXJn5o.jpg)
