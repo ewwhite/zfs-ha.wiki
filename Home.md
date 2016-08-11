@@ -442,10 +442,10 @@ Operations
 
 **Monitoring**
 
-[zfswatcher](http://zfswatcher.damicon.fi) for ZFS filesystem and pool status/health.
-[netdata](http://netdata.firehol.org) for realtime system analytics.
-[M/Monit](https://mmonit.com) and [Monit](https://mmonit.com/monit/) for thresholding, daemon management and alerts.
-[New Relic](https://newrelic.com/server-monitoring) for external monitoring and thresholding.
+- [zfswatcher](http://zfswatcher.damicon.fi) for ZFS filesystem and pool status/health.
+- [netdata](http://netdata.firehol.org) for realtime system analytics.
+- [M/Monit](https://mmonit.com) and [Monit](https://mmonit.com/monit/) for thresholding, daemon management and alerts.
+- [New Relic](https://newrelic.com/server-monitoring) for external monitoring and thresholding.
 
 **CLI operations**
 
