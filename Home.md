@@ -98,10 +98,10 @@ Build manifest for a 24TB usable storage array using new components *(under $15k
 > - 2 x HP ProLiant DL360 Gen8/Gen9 rackmount servers ($6000 total)
 > - 2 x HP H241 SAS HBA ($400 total)
 > - 4 x SAS SFF-8644 external cables ($280 total)
-> - 1 x HP StorageWorks D3600 12-bay SAS enclosure ($3000 total)
+> - 1 x HP StorageWorks D3600 12-bay SAS enclosure ($2500 total)
 > - 10 x HP 4TB dual-port SAS hard drives ($4000 total)
-> - 1 x SSD for L2ARC ($400 total)
-> - 1 x SSD for ZIL ($800)
+> - 1 x read-optimized SSD for L2ARC ($400 total)
+> - 1 x low-latency SSD for ZIL ($800)
 
 _Front view of HP ProLiant DL360p Gen8 head nodes and D3600 JBOD._
 [![enter image description here](http://i.imgur.com/GHXJn5o.jpg)](http://i.imgur.com/GHXJn5o.jpg)
@@ -421,7 +421,7 @@ For NFS exports, just define the `sharenfs` property on the filesystem(s) you wi
 This condenses the NFS daemon, exports and NFS notify steps into the zpool export/import process and speeds up failover times.
 
 *[ZFS HA Cluster failover under VMware.](https://vimeo.com/178221882)* 
-<a href="https://player.vimeo.com/video/178221882?autoplay=1" target="_blank">![ZFS HA Cluster failover under VMware](http://i.imgur.com/QIzxacI.png)</a>
+<a href="https://player.vimeo.com/video/178221882?autoplay=1" target=_blank>![ZFS HA Cluster failover under VMware](http://i.imgur.com/QIzxacI.png)</a>
 
 _VMware NFS path state during controlled failover_
 [![enter image description here](http://i.imgur.com/cOmt25K.png)](http://i.imgur.com/cOmt25K.png)    
@@ -442,6 +442,11 @@ Operations
 
 **Monitoring**
 
+[zfswatcher](http://zfswatcher.damicon.fi) for ZFS filesystem and pool status/health.
+[netdata](http://netdata.firehol.org) for realtime system analytics.
+[M/Monit](https://mmonit.com) and [Monit](https://mmonit.com/monit/) for thresholding, daemon management and alerts.
+[New Relic](https://newrelic.com/server-monitoring) for external monitoring and thresholding.
+
 **CLI operations**
 
     # Get cluster status
@@ -457,6 +462,14 @@ Operations
     pcs resource cleanup
 
 **Web GUI**
+
+The Red Hat High Availability Add On also presents a Web GUI for cluster management.
+This is enabled by default and is accessible via https port 2224 on either cluster node.
+
 https://nodename:2224
+
+Log on using the `hacluster` account and corresponding password.
+Add the nodes by hostname.
+Most cluster monitoring and management functions are available here, and it's possible to initiate planned failover (for maintenance) using this interface.
 
 [![enter image description here](http://i.imgur.com/iCJ6gls.png)](http://i.imgur.com/iCJ6gls.png)
