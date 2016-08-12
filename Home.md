@@ -424,12 +424,19 @@ For NFS exports, just define the `sharenfs` property on the filesystem(s) you wi
 
 This condenses the NFS daemon, exports and NFS notify steps into the zpool export/import process and speeds up failover times.
 
-*[ZFS HA Cluster failover under VMware.](https://vimeo.com/178221882)* 
-<a href="https://player.vimeo.com/video/178221882?autoplay=1" target=_blank>![ZFS HA Cluster failover under VMware](http://i.imgur.com/QIzxacI.png)</a>
+Here's a demonstration of the following actions on the array while a CentOS VMware virtual machine is being installed. The average failover time is 7 seconds.
 
-_VMware NFS path state during controlled failover_
-[![enter image description here](http://i.imgur.com/cOmt25K.png)](http://i.imgur.com/cOmt25K.png)    
-  
+- Controlled failover from node1 to node2 (standby).
+- Controlled failover from node2 to node1 (unstandby/standby).
+- Failback from node1 to node2.
+- Hard power-off of node2 and automated failover to node1.
+
+VMware and the virtual machine are unaffected.
+
+*[Video: ZFS HA Cluster failover under VMware.](https://vimeo.com/178573023)* 
+<a href="https://player.vimeo.com/video/178573023?autoplay=1" target=_blank>![ZFS HA Cluster failover examples under VMware](http://i.imgur.com/dacuzO6.png)</a>
+
+
 Tuning
 ------
 
