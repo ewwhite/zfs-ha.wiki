@@ -5,7 +5,7 @@ ZFS High-Availability NAS
 
 The [ZFS filesystem](https://en.wikipedia.org/wiki/ZFS) has been a game-changer in the way I approach local data storage, shared storage, replication and general data backup and protection. 
 
-I've been a long-time proponent of ZFS storage in a variety of scenarios, going back to my first experiments with OpenSolaris in 2008, buying my own [ZFS Thumper/Thor in 2009](https://www.flickr.com/photos/ewwhite/albums/72157615393965826), adopting [ZFS on Linux](http://zfsonlinux.org) for production use in 2012, and through my continued contributions to [StackExchange|ServerFault](http://serverfault.com/users/13325/ewwhite?tab=profile).
+I've been a long-time proponent of ZFS storage in a variety of scenarios, going back to my first experiments with OpenSolaris in 2008, buying my own [ZFS Thumper/Thor in 2009](https://www.flickr.com/photos/ewwhite/albums/72157615393965826), adopting [ZFS on Linux](http://zfsonlinux.org) for production use in 2012, and through continued contributions to the [StackExchange/ServerFault](http://serverfault.com/users/13325/ewwhite?tab=profile) communities.
 
 ZFS Advantages:
 
@@ -18,14 +18,14 @@ ZFS Advantages:
 
 ZFS Downsides:
 
-- *Good* ZFS implementations sometimes require specialized knowledge.
+- *Good* ZFS implementations sometimes require specialized knowledge and adherence to best practices.
 - It's easy to make bad or irreversible mistakes. (often due to poor design or inappropriate hardware choices).
-- There's lots of contradictory ZFS information online due to ZFS's appeal to *"home lab"* users.
-- **Options for high availability are either costly, tightly associated with commercial storage solutions or do not work well.**
+- There's lots of contradictory ZFS information online due to the filesystem's appeal to *"home lab"* users.
+- **Options for high availability are costly, tightly associated with commercial storage solutions or do not work well.**
 
-Expanding on the final point, the traditional method of achieving high availability on a ZFS storage array means absorbing the high cost and complexity associated with commercial products. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
+Expanding on the final point, the traditional method of achieving high availability on a ZFS storage array means paying for licensing of a commercial product suite. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
 
-Each of these products are proven to work and have existing user bases, but have [particularly unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use cases. The high-availability licensing add-ons to both solutions are expensive, but still place the onus of the hardware build, validation, deployment and ongoing support on the end-user.
+Each of these products are proven to work and have existing user bases, but can have [particularly unattractive licensing schemes](https://static1.squarespace.com/static/545a62d4e4b02643996231f0/t/54b803dae4b06fad9b8d8b85/1421345754630/osn_quantastor_2015_price_guide.pdf). Notably, NexentaStor and QuantaStor have capacity-based licensing models that don't work well for my use case. The high-availability licensing add-ons to both solutions are expensive, yet still place the onus of the hardware build, validation, deployment and ongoing support on the customer.
 
 As a consultant, I work with many small businesses who have simple VMware estates (2-6 hosts), but need robust storage to back the solution. They typically have less than 6 Terabytes of data and the cost of lower tier SAN storage is way out of line with their technology budgets.
 
@@ -35,7 +35,7 @@ Objectives
 ---------
 Build a highly-available dual-controller storage array using open-source technologies.  
 This solution should be capable of presenting shared storage to any NFS client.  
-This should be the ZFS equivalent of an dual-node array like the [HP StorageWorks MSA2040](http://www8.hp.com/us/en/products/disk-storage/product-detail.html?oid=5386548#!tab=features).
+This should be the ZFS equivalent of an dual-controller array like the [HP StorageWorks MSA2040](http://www8.hp.com/us/en/products/disk-storage/product-detail.html?oid=5386548#!tab=features).
 
 ____
 
@@ -79,7 +79,7 @@ Low-cost build manifest for a simple 12TB usable storage array *(under $3.5k)*:
 > - 1 x [HP StorageWorks D2600](http://www.ebay.com/itm/AJ940A-HP-STORAGEWORKS-D2600-DISK-ENCLOSURE-Rail-kit-included-/162148323089) 12-bay SAS enclosure (~$600 total) 
 > - 10 x [HP 2TB](http://www.ebay.com/itm/HP-507616-B21-508010-001-2TB-SAS-7-2K-6GB-3-5-HDD-/170672527477?hash=item27bce01875:g:mh8AAOSwbYZXdEFM) dual-port SAS hard drives ($700 total) 
 > - 1 x [SAS SSD](http://www.ebay.com/itm/152044917171) for L2ARC ($200) - _2.5" disks will need a [3.5" adapter](https://www.amazon.com/gp/product/B00DCBFF8Q/ref=oh_aui_detailpage_o02_s00?ie=UTF8&psc=1)_
-> - 1 x [Stec ZeusRAM](http://www.ebay.com/sch/i.html?_odkw=zeusram&_osacat=0&_from=R40&_trksid=p2045573.m570.l1313.TR0.TRC0.H0.TRS0&_nkw=zeusram&_sacat=0) SAS DRAM SSD for ZIL ($600)
+> - 1 x [Stec ZeusRAM](http://www.ebay.com/sch/i.html?_odkw=zeusram&_osacat=0&_from=R40&_trksid=p2045573.m570.l1313.TR0.TRC0.H0.TRS0&_nkw=zeusram&_sacat=0) SAS DRAM SSD for ZIL/SLOG ($600)
 
 _HP StorageWorks D2600 fully disassembled._
 [![enter image description here](http://i.imgur.com/bTOqqxP.jpg)](http://i.imgur.com/bTOqqxP.jpg)
@@ -101,7 +101,9 @@ Build manifest for a 24TB usable storage array using new components *(under $15k
 > - 1 x HP StorageWorks D3600 12-bay SAS enclosure ($2500 total)
 > - 10 x HP 4TB dual-port SAS hard drives ($4000 total)
 > - 1 x read-optimized SSD for L2ARC ($400 total)
-> - 1 x low-latency SSD for ZIL ($800)
+> - 1 x low-latency SSD for ZIL/SLOG ($800)
+
+***Note**: The ZIL/SLOG device can be mirrored, depending on requirements. I tend to use the Stec ZeusRAM 8GB SSD for this purpose. Failure or wearout are very uncommon due to the nature of the device's architecture. If using a non DRAM-based SSD, it may make sense to mirror the SLOG* 
 
 _Front view of HP ProLiant DL360p Gen8 head nodes and D3600 JBOD._
 [![enter image description here](http://i.imgur.com/GHXJn5o.jpg)](http://i.imgur.com/GHXJn5o.jpg)
@@ -346,6 +348,8 @@ The result:
     	spares
     	  35000c500236031ab    AVAIL
 
+*Note: While the above shows a 3 x RAIDZ1 pool, the specifics of the design and layout depend on the application, redundancy and performance requirements. ZFS mirrors or RAID2/3 are always options. For this particular setup though, 9 x 7200 RPM SAS disks in the 3 x 3 setup [consistently outperformed](http://i.imgur.com/SeSlmH8.png) a group of 10 disks arranged in mirrors.*
+
 **Cluster initialization:**
 
 The EL6/EL7 Corosync and Pacemaker packages install a service account named "hacluster".  Assign a password to the user. This will be used later for the cluster authorization and the management GUI.
@@ -443,6 +447,8 @@ Tuning
 (in progress)
 
 - `tuned` profiles.
+- 4k advanced sector disks.
+- ZFS filesystem parameters.
 - `/etc/modprobe.d/zfs.conf` options.
 - [Multiple queue I/O scheduling](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/7/html/7.2_Release_Notes/storage.html) under EL7.2+.
 
