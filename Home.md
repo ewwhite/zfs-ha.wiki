@@ -456,10 +456,10 @@ This condenses the NFS daemon, exports and NFS notify steps into the zpool expor
 
 Here's a demonstration of the following actions on the array while a CentOS VMware virtual machine is being installed. The average failover time is 7 seconds.
 
-- Controlled failover from node1 to node2 (standby).
-- Controlled failover from node2 to node1 (unstandby/standby).
-- Failback from node1 to node2.
-- Hard power-off of node2 and automated failover to node1.
+- Controlled [failover from node1 to node2](https://player.vimeo.com/video/178573023?autoplay=1#t=0m3s) (standby).
+- Controlled [failover from node2 to node1](https://player.vimeo.com/video/178573023?autoplay=1#t=0m36s) (unstandby/standby).
+- [Failback from node1 to node2](https://player.vimeo.com/video/178573023?autoplay=1#t=1m5s).
+- Hard [power-off of node2](https://player.vimeo.com/video/178573023?autoplay=1#t=1m36s) and automated failover to node1.
 
 VMware and the virtual machine are unaffected.
 
