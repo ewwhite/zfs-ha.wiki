@@ -18,10 +18,10 @@ ZFS Advantages:
 
 ZFS Downsides:
 
-- *Good* ZFS implementations sometimes require specialized knowledge and adherence to best practices.
+- *Good* ZFS implementations sometimes require specialized knowledge and [adherence to best practices](http://nex7.blogspot.com/2013/03/readme1st.html).
 - It's easy to make bad or irreversible mistakes. (often due to poor design or inappropriate hardware choices).
 - There's lots of contradictory ZFS information online due to the filesystem's appeal to *"home lab"* users.
-- **Options for high availability are costly, tightly associated with commercial storage solutions or do not work well.**
+- **Options for high availability are costly, tightly associated with commercial storage solutions and usually do not work well.**
 
 Expanding on the final point, the traditional method of achieving high availability on a ZFS storage array means paying for licensing of a commercial product suite. The most common options in the marketplace are [NexentaStor](https://nexenta.com/products/nexentastor), [QuantaStor](http://www.osnexus.com/storage-appliance-os/), [RSF-1](http://www.high-availability.com/zfs-ha-plugin/) and [Zetavault](http://www.zeta.systems/zetavault/high-availability/).
 
@@ -29,7 +29,7 @@ Each of these products are proven to work and have existing user bases, but can 
 
 As a consultant, I work with many small businesses who have simple VMware estates (2-6 hosts), but need robust storage to back the solution. They typically have less than 6 Terabytes of data and the cost of lower tier SAN storage is way out of line with their technology budgets.
 
-A fully-licensed build of a 16TB RAW commercial ZFS array built atop commodity hardware approaches $25-30k. That's very close to the price of an integrated storage array like [Nimble](https://www.nimblestorage.com) or [Tegile](http://www.tegile.com).
+A licensed highly-available build of a 16TB raw commercial ZFS array built atop commodity hardware approaches $25-30k. Without HA, that solution may be less than $8k. The HA option is very close to the price of a fully-integrated storage array like [Nimble](https://www.nimblestorage.com) or [Tegile](http://www.tegile.com). The value proposition of the commercial ZFS solution is low when placed in this context. 
 
 Objectives
 ---------
@@ -312,8 +312,14 @@ _Note how the drives appear twice in the SAS layout._
 Once there's some idea of the SAS address layout of the drives, we can create a zpool. 
 
     # Create a zpool using the /dev/mapper devices.
+    #
     # The most critical cluster pool creation option is cachefile=none
-    zpool create vol1 -o autoexpand=on -o autoreplace=on -o cachefile=none \ 
+    # It allows the HA agents to manage the pool versus the OS.
+    #
+    # Set ashift=12 if using 4k-sector disks.
+    # Set ashift=13 for NVMe or certain SSD drives.
+    #
+    zpool create vol1 -o ashift=12 -o autoexpand=on -o autoreplace=on -o cachefile=none \ 
     raidz1 35000c500236004a3 35000c50023614aef 35000c5007772e5ff \ 
     raidz1 35000c500236061b3 35000c5002362f347 35000c500544508b7 \ 
     raidz1 35000c500236032f7 35000c50023605c1b 35000c5002362ffab \
@@ -349,6 +355,26 @@ The result:
     	  35000c500236031ab    AVAIL
 
 **Note**: *While the above shows a 3 x RAIDZ1 pool, the specifics of the design and layout depend on the application, redundancy and performance requirements. ZFS mirrors or RAID2/3 are always options. For this particular setup though, 9 x 7200 RPM SAS disks in the 3 x 3 setup [consistently outperformed](http://i.imgur.com/SeSlmH8.png) a group of 10 disks arranged in mirrors.*
+
+**Recommended ZFS filesystem settings for EL7.x**
+
+There are some ZFS filesystem settings that make sense to set at the pool level when working with RHEL/CentOS 7.x.
+
+Disable access times.
+
+    zfs set atime=off vol1
+
+Change acltype to enable filesystem ACLs.
+
+    zfs set acltype=posixacl vol1
+
+Enable `xattr=sa` workaround for [file space reclamation bug](https://github.com/zfsonlinux/zfs/issues/1548) under SELinux and to prevent certain performance issues in edge cases.
+
+    zfs set xattr=sa vol1
+
+I enable [lz4 compression](http://cyan4973.github.io/lz4/) on almost all ZFS filesystems by default. I set this at the pool level so descendant and automatically-created filesystems inherit the property. The impact is low; essentially trading CPU for storage efficiency.
+
+    zfs set compression=lz4 vol1
 
 **Cluster initialization:**
 
