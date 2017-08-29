@@ -160,6 +160,13 @@ Install the RHEL cluster suite and multipath software.
 
     yum install pcs fence-agents-all device-mapper-multipath
 
+Start the Pacemaker and Corosync services.
+
+    systemctl enable pcsd
+    systemctl enable corosync
+    systemctl enable pacemaker
+    systemctl start pcsd
+   
 The multipath daemon will not start without a configuration file present.
 
     touch /etc/multipath.conf
