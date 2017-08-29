@@ -387,6 +387,8 @@ I enable [lz4 compression](http://cyan4973.github.io/lz4/) on almost all ZFS fil
 
 The EL6/EL7 Corosync and Pacemaker packages install a service account named "hacluster".  Assign a password to the user. This will be used later for the cluster authorization and the management GUI.
 
+_Set this password on each cluster node!_
+
     passwd hacluster
 
 Enable and start the Pacemaker and Corosync system services.
