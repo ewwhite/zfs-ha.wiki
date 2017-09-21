@@ -74,7 +74,7 @@ Example budget parts manifest
 Low-cost build manifest for a simple 12TB usable storage array *(under $3.5k)*:
 
 > - 2 x [HP ProLiant DL360 G7](http://www.ebay.com/itm/301887247818) rackmount servers (~$750 total) 
-> - 2 x [HP H221](http://www8.hp.com/us/en/products/server-host-bus-adapters/product-detail.html?oid=6540559) SAS HBA ($240 total) 
+> - 2 x [HP H221](http://h20564.www2.hpe.com/hpsc/doc/public/display?docId=emr_na-c03231137) SAS HBA ($240 total) 
 > - 4 x SAS SFF-8088 external SAS cables ($100 total) 
 > - 1 x [HP StorageWorks D2600](http://www.ebay.com/itm/AJ940A-HP-STORAGEWORKS-D2600-DISK-ENCLOSURE-Rail-kit-included-/162148323089) 12-bay SAS enclosure (~$600 total) 
 > - 10 x [HP 2TB](http://www.ebay.com/itm/HP-507616-B21-508010-001-2TB-SAS-7-2K-6GB-3-5-HDD-/170672527477?hash=item27bce01875:g:mh8AAOSwbYZXdEFM) dual-port SAS hard drives ($700 total) 
