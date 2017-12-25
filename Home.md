@@ -136,7 +136,7 @@ Cluster configuration
 
 - Root access.
 - Two server systems with RHEL or CentOS 7 installed on local disks.
-- The ZFS filesystem configured via the [ZFS on Linux repository](https://github.com/zfsonlinux/zfs/wiki/RHEL-&-CentOS).
+- The ZFS filesystem configured via the [ZFS on Linux repository](https://github.com/zfsonlinux/zfs/wiki/RHEL-and-CentOS).
 - Familiarity with basic ZFS operations: zpool/zfs filesystem creation and modification.
 - Understanding of network bonding under RHEL Linux.
 
@@ -153,7 +153,7 @@ For simplification, disable firewalld for the build process. This can definitely
 
 Install the ZFS filesystem by downloading the ZFS and kernel-devel packages.
   
-    yum localinstall http://download.zfsonlinux.org/epel/zfs-release.el7_3.noarch.rpm
+    yum localinstall http://download.zfsonlinux.org/epel/zfs-release.el7_4.noarch.rpm
     yum install kernel-devel zfs
 
 Install the RHEL cluster suite and multipath software.
