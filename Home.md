@@ -414,7 +414,7 @@ Create a STONITH device using SCSI reservations of the ZFS pool disks. List all 
 
 Create a ZFS pool resource to correspond to the zpool configuration. The pool name here is "vol1".
 
-    pcs resource create vol1 ZFS params pool="vol1" importargs="-d /dev/mapper/" op start timeout="90" op stop timeout="90" --group=group-vol1
+    pcs resource create vol1 ZFS pool="vol1" importargs="-d /dev/mapper/" op start timeout="90" op stop timeout="90" --group=group-vol1
 
 Define a virtual IP that floats between nodes. This is associated with the ZFS pool. 
 A benefit is that this gives you the option to run dual-active clustering with mutual failover by pinning a ZFS pool to a head node.
