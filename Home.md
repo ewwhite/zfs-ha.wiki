@@ -153,7 +153,11 @@ For simplification, disable firewalld for the build process. This can definitely
 
 Install the ZFS filesystem by downloading the ZFS and kernel-devel packages.
   
-    yum localinstall http://download.zfsonlinux.org/epel/zfs-release.el7_4.noarch.rpm
+    yum localinstall http://download.zfsonlinux.org/epel/zfs-release.el7_6.noarch.rpm
+
+Consider making the yum repo modification to use the kABI-tracking module versus DKMS:
+https://github.com/zfsonlinux/zfs/wiki/RHEL-and-CentOS#kabi-tracking-kmod
+
     yum install kernel-devel zfs
 
 Install the RHEL cluster suite and multipath software.
