@@ -173,7 +173,7 @@ Start the Pacemaker and Corosync services.
    
 The multipath daemon will not start without a configuration file present.
 
-    touch /etc/multipath.conf
+    mpathconf --enable
     systemctl start multipathd
     systemctl enable multipathd
 
